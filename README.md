@@ -116,6 +116,7 @@ telco_churn_analysis/
 ├── churn_by_techsupport.png
 ├── churn_by_monthly_charges.png
 ├── model_comparison.png
+├── Churn_EDA_Report.pdf             # EDA Report
 └── churn_feature_importance.png
 ```
 
