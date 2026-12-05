@@ -1,168 +1,135 @@
-# Sales Dashboard: Data Cleaning & Analysis with Python
+# Telco Customer Churn Analysis & Prediction
 
-A end-to-end data analysis project that takes a raw, messy e-commerce transactions CSV (~540K rows), cleans it with **Python and pandas**, and turns it into clear business insights and visualizations: monthly revenue trends, best-selling products, top customers, and revenue by country.
+Finding out why telecom customers leave, and building a model that flags customers at risk of churning so retention offers can be targeted.
 
-> **Built to demonstrate:** data cleaning, exploratory analysis, KPI reporting, and clean visual storytelling, the core of Python data analyst work.
-
----
-
-## Project Highlights
-
-- Cleaned **541,909 raw rows down to 392,692 analysis-ready rows**
-- Handled missing values, duplicates, cancelled orders, and invalid prices/quantities
-- Engineered a `Revenue` column and a monthly time dimension
-- Produced **5 business views**: monthly trend, top products, top customers, country breakdown, and average order value
-- Exported a clean CSV ready for Excel, Power BI, Tableau, or further analysis
+**Tools:** Python, pandas, matplotlib, scikit-learn, Jupyter
 
 ---
 
-## Tech Stack
+## The Problem
 
-| Tool | Purpose |
-|------|---------|
-| **Python 3** | Core language |
-| **pandas** | Data cleaning and aggregation |
-| **Matplotlib** | Charting |
-| **Seaborn** | Statistical visualizations |
-| **Jupyter Notebook** | Interactive workflow |
+Losing customers costs more than keeping them. This project answers two questions:
 
----
+1. **Why do customers churn?** (exploratory analysis in `analysis.ipynb`)
+2. **Which customers are likely to churn next?** (predictive model in `Regression_Model.ipynb`)
 
 ## Dataset
 
-The project uses the public **Online Retail** transactions dataset (`online_retail.csv`, encoded in `ISO-8859-1`).
+[Telco Customer Churn (Kaggle, blastchar)](https://www.kaggle.com/datasets/blastchar/telco-customer-churn): 7,043 customers with demographics, account details, subscribed services and a churn label.
 
-| Column | Description |
-|--------|-------------|
-| `InvoiceNo` | Invoice number (prefix `C` = cancellation) |
-| `StockCode` | Product code |
-| `Description` | Product name |
-| `Quantity` | Units per line item |
-| `InvoiceDate` | Date and time of the transaction |
-| `UnitPrice` | Price per unit |
-| `CustomerID` | Unique customer identifier |
-| `Country` | Customer country |
+**Cleaning:** `TotalCharges` is stored as text and contains blank values. It was converted to numeric and the 11 unusable rows were removed, leaving **7,032 customers**.
 
----
+## Exploratory Analysis
 
-## Data Cleaning Pipeline
+### Overall churn
+**26.6%** of customers churned, roughly 1 in 4.
 
-Each step is logged in the notebook so the row count is traceable from start to finish.
+![Overall Churn](churn_overall.png)
 
-| Step | Action | Result |
-|------|--------|--------|
-| 1 | Load raw CSV | 541,909 rows |
-| 2 | Drop rows with missing `CustomerID` | 406,829 rows |
-| 3 | Remove duplicate rows | 5,225 removed |
-| 4 | Separate cancelled orders (`InvoiceNo` starting with `C`) | 8,872 rows set aside |
-| 5 | Remove invalid `Quantity` / `UnitPrice` (≤ 0) | 40 removed |
-| 6 | Standardize `Description` (trim whitespace, normalize case) | Consistent text |
-| 7 | Convert `InvoiceDate` to datetime | Proper time-series support |
-| 8 | Create `Revenue = Quantity × UnitPrice` | New calculated column |
+### Churn by contract type
+Month-to-month customers churn at **42.7%**, versus **11.3%** on one-year contracts and **2.8%** on two-year contracts. Contract type is the strongest single driver in this analysis.
 
-**Final dataset: 392,692 rows × 9 columns, with zero missing values.**
+![Churn by Contract](churn_by_contract.png)
 
----
+### Churn by tenure
+Churn risk is concentrated early in the customer lifecycle: **47.7%** churn in the first year, falling to **28.7%** (1-2 years), **20.4%** (2-4 years) and **9.5%** (4+ years).
 
-## Key Insights
+![Churn by Tenure](churn_by_tenure.png)
 
-- **Total revenue:** roughly **8.89M** across the period (Dec 2010 – Dec 2011)
-- **Seasonality:** revenue climbs sharply in the fall, peaking in **November 2011 (about 1.16M)**, which points to strong holiday-season demand
-- **Geography:** the **United Kingdom accounts for about 7.29M (~82%)** of revenue. The next-largest markets are the Netherlands, Germany, EIRE, and France
-- **Customer concentration:** a small group of high-value customers (e.g. IDs 14646 and 18102, each above 250K) drive a significant share of sales
-- **Top products by revenue:** *Paper Craft, Little Birdie*, *Regency Cakestand 3 Tier*, and *White Hanging Heart T-Light Holder*
-- **Average line-item value:** about 22.63
+### Churn by internet service
+Fiber optic customers churn at **41.9%**, more than twice the rate of DSL customers (**19.0%**). Customers without internet service churn least (**7.4%**).
 
-> **Notes:**
-> - The `Paper Craft, Little Birdie` result comes from a single very large order (80,995 units), so it's a good candidate for outlier analysis in a future iteration.
-> - December 2011 is a partial month in the source data, so its drop should not be read as a decline.
-> - Items such as `POSTAGE` and `MANUAL` appear in the product ranking. They are not physical products and could be excluded for a stricter analysis.
+![Churn by Internet Service](churn_by_internet.png)
 
----
+### Churn by payment method
+Customers paying by electronic check churn at **45.3%**, versus **15-19%** for every other method (mailed check 19.2%, bank transfer 16.7%, credit card 15.3%).
 
-## Visualizations
+![Churn by Payment Method](churn_by_payment.png)
 
-The notebook generates:
+### Churn by tech support
+Among customers with internet service, those **without** tech support churn at **41.6%**, versus **15.2%** for those with it. Online security shows the same pattern (41.8% vs 14.6%). Online backup (39.9% vs 21.6%) and device protection (39.1% vs 22.5%) show a smaller gap.
 
-1. **Monthly Revenue Trend** (line chart)
-2. **Top 10 Best-Selling Products** (horizontal bar chart)
-3. **Top 10 Customers by Spend** (horizontal bar chart)
-4. **Revenue by Country** (horizontal bar chart)
+![Churn by Tech Support](churn_by_techsupport.png)
 
-<!-- Add screenshots here after exporting your charts, e.g.:
-![Monthly Revenue](images/monthly_revenue.png)
--->
+### Monthly charges
+Churned customers pay more on average: **$74.44** a month versus **$61.31** for retained customers.
 
----
+![Monthly Charges Distribution](churn_by_monthly_charges.png)
 
-## Getting Started
+Tenure has the strongest correlation with churn among the numeric fields (-0.35: longer-tenured customers churn less), followed by monthly charges (+0.19).
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/<your-username>/<your-repo-name>.git
-cd <your-repo-name>
-```
+## Predictive Model
 
-### 2. Install dependencies
-```bash
-pip install pandas matplotlib seaborn jupyter
-```
+Logistic regression, trained on 80% of the data and tested on the remaining 20% (stratified, so the churn share is the same in both). Categorical fields are one-hot encoded and numeric fields are standardized.
 
-### 3. Add the data
-Place `online_retail.csv` in the project folder (same location as the notebook).
+Three configurations were compared, because for retention the key metric is **recall on churners** (how many real churners the model catches), not just overall accuracy:
 
-### 4. Run the notebook
-```bash
-jupyter notebook clean.ipynb
-```
+1. **Default:** standard settings, predicts churn when probability is 0.5 or higher
+2. **Balanced class weight:** penalizes missing a churner more heavily during training
+3. **Adjusted threshold:** the default model, but flags a customer as churn from 0.35 probability
 
-Run all cells top to bottom. The cleaned dataset will be saved as a new CSV in the same folder.
+<!-- MODEL_RESULTS_START -->
+Run `Regression_Model.ipynb` to fill in this table.
+<!-- MODEL_RESULTS_END -->
 
----
+![Model Comparison](model_comparison.png)
+
+Raising recall always costs extra false alarms. The right balance depends on how cheap a retention offer is compared with losing a customer.
+
+### What drives churn in the model
+
+Coefficients of the default model. Numeric fields are standardized, and each categorical coefficient is relative to that field's baseline category.
+
+<!-- PREDICTORS_START -->
+Run `Regression_Model.ipynb` to fill in this table.
+<!-- PREDICTORS_END -->
+
+![Top Churn Predictors](churn_feature_importance.png)
+
+## Recommendations
+
+1. **Target month-to-month customers, especially in their first year.** This is where churn is highest by a wide margin. Offer an incentive to move to a one- or two-year contract.
+2. **Move electronic-check customers to automatic payment.** Their churn rate is about 3x that of other payment methods. A small discount for switching could help.
+3. **Bundle Tech Support and Online Security** for internet customers. A free trial period is a low-cost test.
+4. **Review fiber optic pricing and service quality.** Fiber customers churn at more than twice the DSL rate.
+5. **Use the model as a screening layer.** Combine its churn flags with the segments above to prioritize outreach.
+
+## Limitations
+
+- These are associations in historical data, not proof of cause. For example, tech support may be a signal of customer engagement rather than the reason customers stay.
+- The model is a simple baseline. Tree-based models and feature engineering could improve results.
+- The decision threshold should be tuned to the real cost of a retention offer.
 
 ## Project Structure
 
 ```
-01-sales-dashboard/
-├── clean.ipynb                  # Cleaning, analysis, and charts
-├── online_retail.csv            # Raw input data
-├── cleaned_online_retail.csv    # Cleaned output
-└── README.md
+telco_churn_analysis/
+├── README.md
+├── Telco-Customer-Churn.csv
+├── analysis.ipynb                   # cleaning, EDA and charts
+├── Regression_Model.ipynb           # models, comparison and README tables
+├── churn_overall.png
+├── churn_by_contract.png
+├── churn_by_tenure.png
+├── churn_by_internet.png
+├── churn_by_payment.png
+├── churn_by_techsupport.png
+├── churn_by_monthly_charges.png
+├── model_comparison.png
+└── churn_feature_importance.png
 ```
 
----
+## How to Run
 
-## Possible Extensions
+```bash
+pip install pandas numpy matplotlib scikit-learn jupyter
+jupyter notebook
+```
 
-- Build an interactive dashboard in **Power BI**, **Tableau**, or **Streamlit**
-- Add **RFM customer segmentation** and cohort retention analysis
-- Forecast monthly revenue with a simple time-series model
-- Analyze cancelled orders separately to understand return patterns
+1. Run all cells in `analysis.ipynb`. It creates the 7 exploratory charts.
+2. Run all cells in `Regression_Model.ipynb`. It creates the 2 model charts and fills the two model tables in this README.
 
----
+## Skills Demonstrated
 
-## Services I Offer
-
-I'm a freelance Python data analyst. I can help you with:
-
-- Data cleaning and preparation (CSV / Excel)
-- Exploratory analysis and KPI reporting
-- Charts, reports, and dashboards
-- Automating repetitive spreadsheet work with Python
-
-**Let's work together:**
-- Upwork: *[add your profile link]*
-- Fiverr: *[add your gig link]*
-- Email: *[add your email]*
-
----
-
-## Author
-
-**Muhammad Abdullah**
-Software Engineering student and freelance Python data analyst
-
----
-
-*If you found this project useful, consider giving it a star.*
+Data cleaning, exploratory data analysis, data visualization, classification modeling, one-hot encoding and scaling, handling class imbalance, threshold tuning, translating model results into business recommendations.
 
